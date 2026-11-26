@@ -1,26 +1,516 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hello World</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Pick Wheel — колесо выбора</title>
   <style>
-    body {
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      margin: 0;
-      font-family: system-ui, sans-serif;
+    :root {
+      color-scheme: light;
+      --bg: #f7f5ff;
+      --surface: #fffdff;
+      --ink: #211a36;
+      --muted: #635b78;
+      --line: #ded7ef;
+      --accent: #6739db;
+      --accent-hover: #5428c2;
+      --tint: #eee6ff;
+      --glow: #e8dbff;
+      --shadow: #2e146c26;
     }
 
-    h1 {
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #151123;
+      --surface: #211a34;
+      --ink: #fbf7ff;
+      --muted: #beb4d1;
+      --line: #443655;
+      --accent: #7548e8;
+      --accent-hover: #895ff2;
+      --tint: #33244e;
+      --glow: #302050;
+      --shadow: #0006;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
       margin: 0;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 50% 45%, var(--glow), transparent 65%), var(--bg);
+      font: 500 1rem/1.4 system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .58; }
+    :focus-visible { outline: 3px solid #9165ff; outline-offset: 3px; }
+
+    .app {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      max-width: 70rem;
+      margin-inline: auto;
+      padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    header { display: flex; align-items: center; justify-content: space-between; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: .55rem; font-size: 1.15rem; font-weight: 850; letter-spacing: -.045em; }
+    .brand-mark { width: 1.55rem; aspect-ratio: 1; border: 3px solid var(--surface); border-radius: 50%; background: conic-gradient(#8054f1 0 25%, #ff85b7 25% 50%, #ffcd76 50% 75%, #61dbc4 75%); box-shadow: 0 0 0 1px var(--line); }
+    .theme-icon { font-size: 1.25rem; }
+
+    .icon-button, .secondary, .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      min-height: 44px;
+      padding-inline: .85rem;
+      border: 1px solid var(--line);
+      border-radius: .9rem;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 750;
+      transition: background .18s, transform .18s, box-shadow .18s;
+    }
+
+    .icon-button { width: 44px; flex: 0 0 44px; padding: 0; }
+    .secondary:hover, .icon-button:hover { background: var(--tint); }
+    button:active:not(:disabled) { transform: scale(.97); }
+    .primary { border-color: transparent; background: var(--accent); color: white; }
+    .primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .stage {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      min-height: 0;
+      align-items: center;
+      justify-items: center;
+      gap: clamp(4px, 1.5dvh, 16px);
+    }
+
+    .wheel-space {
+      align-self: stretch;
+      width: 100%;
+      display: grid;
+      place-items: center;
+      container-type: size;
+      min-height: 0;
+    }
+
+    .wheel {
+      position: relative;
+      width: min(95cqw, 92cqh, 32rem);
+      aspect-ratio: 1;
+      padding: 2%;
+      padding: min(2cqw, 2cqh);
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: 0 12px 45px var(--shadow), 0 0 0 5px var(--tint);
+    }
+
+    canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+    .pointer {
+      position: absolute;
+      top: -4%;
+      left: 50%;
+      width: 10%;
+      height: 13%;
+      background: var(--ink);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform: translateX(-50%);
+    }
+
+    .controls { width: min(100%, 24rem); display: grid; gap: clamp(4px, 1.25dvh, 12px); }
+    .result {
+      min-width: 0;
+      min-height: 3.5rem;
+      display: grid;
+      align-content: center;
+      text-align: center;
+      padding: .3rem .75rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--surface);
+    }
+
+    .result small { color: var(--muted); font-size: .72rem; font-weight: 720; }
+    .result strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
+    .result[data-winner] { border-color: #9769ff; animation: celebrate .45s ease-out; }
+    @keyframes celebrate { 45% { transform: scale(1.035); box-shadow: 0 0 24px var(--shadow); } }
+    .spin { min-height: 52px; font-size: 1.05rem; box-shadow: 0 6px 16px var(--shadow); }
+    .spin-icon { font-size: 1.4em; line-height: 1; }
+
+    dialog {
+      width: min(calc(100% - 20px), 32rem);
+      max-height: calc(100dvh - 20px);
+      padding: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 1.25rem;
+      box-shadow: 0 24px 90px #11062655;
+    }
+
+    dialog::backdrop { background: #120b27ab; }
+    dialog[open] { animation: enter .2s ease-out; }
+    @keyframes enter { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+    .editor { display: flex; flex-direction: column; max-height: calc(100dvh - 22px); }
+    .editor-head, .editor-actions { padding: .75rem; display: flex; align-items: center; gap: .5rem; }
+    .editor-head { justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .editor-head h2 { margin: 0; font-size: 1.1rem; }
+    .editor-content { padding: .75rem; overflow: auto; overscroll-behavior: contain; }
+    .items { display: grid; gap: .45rem; }
+    .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .45rem; }
+    .dot { width: .65rem; height: .65rem; border-radius: 50%; }
+    input, textarea { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: .8rem; padding: .45rem .65rem; color: var(--ink); background: var(--bg); }
+    textarea { display: block; resize: vertical; }
+    details { margin-top: .7rem; }
+    summary { cursor: pointer; color: var(--muted); padding-block: .35rem; }
+    .bulk-controls { display: grid; gap: .4rem; }
+    .editor-actions { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: space-between; }
+    .editor-actions .primary { margin-inline-start: auto; }
+
+    @media (min-width: 720px) and (orientation: landscape) {
+      .stage { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; }
+      .controls { justify-self: start; }
+    }
+
+    @media (max-height: 390px) and (orientation: landscape) {
+      .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Hello World</h1>
-  </main>
+  <div class="app">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Pick Wheel</div>
+      <button class="icon-button theme-icon" id="theme" type="button"></button>
+    </header>
+    <main class="stage" aria-label="Колесо выбора">
+      <div class="wheel-space">
+        <div class="wheel">
+          <canvas id="wheel" role="img" aria-label="Колесо вариантов"></canvas>
+          <span class="pointer" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="result" id="result" role="status" aria-atomic="true">
+          <small id="status-label">Колесо выбора</small>
+          <strong id="status-text">Кого выберет колесо?</strong>
+        </div>
+        <button class="primary spin" id="spin" type="button"><span class="spin-icon" aria-hidden="true">↻</span><span id="spin-label">Крутить колесо</span></button>
+        <button class="secondary" id="edit" type="button">Изменить список <span id="count"></span></button>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="dialog" aria-labelledby="editor-title">
+    <div class="editor">
+      <div class="editor-head">
+        <h2 id="editor-title">Варианты</h2>
+        <button class="icon-button" id="close" type="button" aria-label="Закрыть без сохранения" autofocus>✕</button>
+      </div>
+      <div class="editor-content">
+        <div class="items" id="items"></div>
+        <details>
+          <summary>Вставить список</summary>
+          <div class="bulk-controls">
+            <textarea id="bulk" rows="3" aria-label="Варианты по одному на строку" placeholder="По одному варианту на строку"></textarea>
+            <button class="secondary" id="import" type="button" disabled>Добавить из списка</button>
+          </div>
+        </details>
+      </div>
+      <div class="editor-actions">
+        <button class="secondary" id="add" type="button">＋ Добавить</button>
+        <button class="primary" id="save" type="button">Готово</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const canvas = byId("wheel");
+    const ctx = canvas.getContext("2d");
+    const spin = byId("spin");
+    const edit = byId("edit");
+    const theme = byId("theme");
+    const dialog = byId("dialog");
+    const items = byId("items");
+    const bulk = byId("bulk");
+    const importButton = byId("import");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const initialOptions = ["Кино", "Пицца", "Прогулка", "Караоке", "Кофе", "Настолки"];
+    const palette = ["#dac5ff", "#ffb0d4", "#ffce87", "#a6ecda", "#aecfff", "#fbadc0", "#e7ed9f", "#a3e1fb"];
+    const fullTurn = Math.PI * 2;
+    const pointerAngle = -Math.PI / 2;
+    const graphemes = new Intl.Segmenter();
+
+    function read(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function store(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // The wheel still works when storage is unavailable.
+      }
+    }
+
+    const savedOptions = read("pick-wheel.options", initialOptions);
+    let options = Array.isArray(savedOptions)
+      ? savedOptions.filter((value) => typeof value === "string" && value.trim())
+      : [...initialOptions];
+    let angle = 0;
+    let spinning = false;
+    let draft = [];
+
+    function applyTheme(value) {
+      const dark = value === "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      const label = dark ? "Включить светлую тему" : "Включить тёмную тему";
+      theme.textContent = dark ? "☀" : "☾";
+      theme.setAttribute("aria-label", label);
+      theme.title = label;
+    }
+
+    applyTheme(read("pick-wheel.theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    theme.addEventListener("click", () => {
+      const value = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(value);
+      store("pick-wheel.theme", value);
+    });
+
+    function colorAt(index, count) {
+      if (count > palette.length) {
+        return `hsl(${(265 + index * 137.508) % 360} 76% ${index % 2 ? 82 : 74}%)`;
+      }
+      return palette[index];
+    }
+
+    function fitLabel(label, width) {
+      if (ctx.measureText(label).width <= width) return label;
+
+      let result = "";
+      for (const { segment } of graphemes.segment(label)) {
+        if (ctx.measureText(result + segment + "…").width > width) break;
+        result += segment;
+      }
+      return result + "…";
+    }
+
+    function paintWheel() {
+      const size = canvas.width;
+      const center = size / 2;
+      const radius = center - 1;
+      if (radius <= 0) return;
+
+      const count = options.length;
+      const slice = fullTurn / Math.max(1, count);
+      const start = pointerAngle - slice / 2;
+      ctx.clearRect(0, 0, size, size);
+
+      if (count <= 1) {
+        ctx.beginPath();
+        ctx.arc(center, center, radius, 0, fullTurn);
+        ctx.fillStyle = count ? colorAt(0, count) : "#dfd7ed";
+        ctx.fill();
+      } else {
+        options.forEach((_, index) => {
+          const from = start + slice * index;
+          ctx.beginPath();
+          ctx.moveTo(center, center);
+          ctx.arc(center, center, radius, from, from + slice);
+          ctx.closePath();
+          ctx.fillStyle = colorAt(index, count);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff9e";
+          ctx.lineWidth = Math.max(1, radius * .012);
+          ctx.stroke();
+        });
+      }
+
+      const fontSize = Math.min(radius * .13, radius * .65 * slice * .65);
+      if (fontSize >= 7 * Math.min(devicePixelRatio || 1, 2)) {
+        ctx.font = `750 ${fontSize}px system-ui, sans-serif`;
+        ctx.fillStyle = "#251942";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        options.forEach((option, index) => {
+          const midpoint = pointerAngle + slice * index;
+          const leftSide = Math.cos(midpoint) < -.001;
+          ctx.save();
+          ctx.translate(center, center);
+          ctx.rotate(midpoint);
+          ctx.translate(radius * .63, 0);
+          if (leftSide) ctx.rotate(Math.PI);
+          ctx.fillText(fitLabel(option, radius * .57), 0, 0);
+          ctx.restore();
+        });
+      }
+
+      const hub = radius * .14;
+      ctx.beginPath();
+      ctx.arc(center, center, hub, 0, fullTurn);
+      ctx.fillStyle = "#241839";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(center, center, hub * .36, 0, fullTurn);
+      ctx.fillStyle = "#fff7ff";
+      ctx.fill();
+    }
+
+    new ResizeObserver(() => {
+      const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2));
+      if (!size || size === canvas.width && size === canvas.height) return;
+      canvas.width = size;
+      canvas.height = size;
+      paintWheel();
+    }).observe(canvas);
+
+    function setStatus(label, message, winner = false) {
+      byId("status-label").textContent = label;
+      const text = byId("status-text");
+      text.textContent = message;
+      text.title = winner ? message : "";
+      byId("result").toggleAttribute("data-winner", winner);
+    }
+
+    function updateControls() {
+      spin.disabled = spinning || !options.length;
+      edit.disabled = spinning;
+      byId("spin-label").textContent = spinning ? "Колесо крутится…" : "Крутить колесо";
+      byId("count").textContent = `· ${options.length}`;
+      canvas.setAttribute("aria-label", `Колесо вариантов, сегментов: ${options.length}`);
+    }
+
+    function showReady() {
+      setStatus("Колесо выбора", options.length ? "Что выберет колесо?" : "Добавьте варианты в список");
+      updateControls();
+    }
+
+    function spinWheel() {
+      if (spinning || !options.length) return;
+
+      const winner = Math.floor(Math.random() * options.length);
+      const slice = fullTurn / options.length;
+      const jitter = (Math.random() - .5) * slice * .6;
+      const target = ((-winner * slice + jitter) % fullTurn + fullTurn) % fullTurn;
+      const advance = (target - angle + fullTurn) % fullTurn;
+      const end = angle + fullTurn * 5 + advance;
+
+      function finish() {
+        angle = target;
+        canvas.style.transform = `rotate(${angle}rad)`;
+        spinning = false;
+        updateControls();
+        setStatus("Победитель", options[winner], true);
+      }
+
+      if (reducedMotion.matches) {
+        finish();
+        return;
+      }
+
+      spinning = true;
+      updateControls();
+      setStatus("Розыгрыш", "Колесо крутится…");
+      const animation = canvas.animate(
+        [{ transform: `rotate(${angle}rad)` }, { transform: `rotate(${end}rad)` }],
+        { duration: 3600, easing: "cubic-bezier(.14,.66,.12,1)" }
+      );
+      animation.addEventListener("finish", finish, { once: true });
+    }
+
+    spin.addEventListener("click", spinWheel);
+
+    function renderDraft() {
+      const fragment = document.createDocumentFragment();
+      draft.forEach((value, index) => {
+        const row = document.createElement("div");
+        row.className = "row";
+
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = colorAt(index, draft.length);
+        dot.setAttribute("aria-hidden", "true");
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = value;
+        input.placeholder = "Имя, слово или фраза";
+        input.setAttribute("aria-label", `Вариант ${index + 1}`);
+        input.addEventListener("input", () => { draft[index] = input.value; });
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "icon-button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Удалить вариант ${index + 1}`);
+        remove.addEventListener("click", () => {
+          draft.splice(index, 1);
+          renderDraft();
+          (items.children[Math.min(index, draft.length - 1)]?.querySelector("input") || byId("add")).focus();
+        });
+
+        row.append(dot, input, remove);
+        fragment.append(row);
+      });
+      items.replaceChildren(fragment);
+    }
+
+    edit.addEventListener("click", () => {
+      draft = options.length ? [...options] : [""];
+      bulk.value = "";
+      importButton.disabled = true;
+      renderDraft();
+      dialog.showModal();
+    });
+
+    byId("close").addEventListener("click", () => dialog.close());
+    byId("add").addEventListener("click", () => {
+      draft.push("");
+      renderDraft();
+      items.lastElementChild.querySelector("input").focus();
+    });
+
+    bulk.addEventListener("input", () => { importButton.disabled = !bulk.value.trim(); });
+    importButton.addEventListener("click", () => {
+      draft = [...draft.filter((value) => value.trim()), ...bulk.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)];
+      bulk.value = "";
+      importButton.disabled = true;
+      renderDraft();
+      items.lastElementChild?.querySelector("input").focus();
+    });
+
+    byId("save").addEventListener("click", () => {
+      options = draft.map((value) => value.trim()).filter(Boolean);
+      store("pick-wheel.options", options);
+      angle = 0;
+      canvas.style.transform = "";
+      paintWheel();
+      showReady();
+      dialog.close();
+    });
+
+    showReady();
+  </script>
 </body>
 </html>
