@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#131312">
   <title>Pick Wheel — колесо выбора</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <style>
     :root {
       color-scheme: dark;
@@ -1219,6 +1223,12 @@
     });
 
     applyLanguage(language);
+
+    if (isSecureContext && location.protocol !== "file:" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+        console.warn("Pick Wheel: service worker registration failed.", error);
+      });
+    }
   </script>
 </body>
 </html>
