@@ -7,7 +7,9 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #131312;
+      --bg-dark: #131312;
+      --bg-light: #f0eee7;
+      --bg: var(--bg-dark);
       --surface: #1e1e1c;
       --ink: #f2f0e9;
       --muted: #a8a69d;
@@ -22,7 +24,7 @@
 
     :root[data-theme="light"] {
       color-scheme: light;
-      --bg: #f0eee7;
+      --bg: var(--bg-light);
       --surface: #e6e3da;
       --ink: #20201d;
       --muted: #5f5e54;
@@ -76,7 +78,7 @@
 
     .brand { font-weight: 750; letter-spacing: -.035em; }
 
-    .theme-switch {
+    .settings-toggle {
       display: grid;
       place-items: center;
       width: 44px;
@@ -87,8 +89,8 @@
       color: var(--muted);
     }
 
-    .theme-switch:hover { color: var(--ink); }
-    .theme-switch svg {
+    .settings-toggle:hover { color: var(--ink); }
+    .settings-toggle svg, .theme-icons svg {
       grid-area: 1 / 1;
       width: 1.25rem;
       height: 1.25rem;
@@ -172,9 +174,17 @@
       left: 50%;
       width: 5.5%;
       height: 7%;
-      background: var(--ink);
+      background: color-mix(in srgb, var(--bg-dark) 50%, var(--bg-light) 50%);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
       transform: translateX(-50%);
+    }
+
+    .pointer::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      clip-path: polygon(16% 9%, 84% 9%, 50% 77%);
     }
 
     .controls {
@@ -298,7 +308,7 @@
     }
 
     .add-row:hover { background: var(--tint); color: var(--ink); }
-    .add-row span { font-size: 1.25rem; line-height: 1; }
+    .add-row span[aria-hidden] { font-size: 1.25rem; line-height: 1; }
 
     .editor-import { margin-bottom: .75rem; }
     .import-toggle {
@@ -361,6 +371,90 @@
     .editor-actions .primary { min-width: 8rem; background: var(--winner); }
     .editor-actions .primary:hover { background: color-mix(in srgb, var(--winner) 82%, var(--action)); }
 
+    .settings-panel { grid-template-rows: auto minmax(0, 1fr) auto; }
+    .settings-content { display: grid; gap: .75rem; padding-bottom: var(--editor-spacing); }
+    .settings-credit {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0 .75rem;
+      color: var(--muted);
+      font-size: .75rem;
+    }
+
+    .settings-credit a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      color: inherit;
+      text-underline-offset: .16em;
+    }
+
+    .settings-credit a:hover { color: var(--ink); }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .75rem;
+      min-height: 56px;
+      padding: .5rem .75rem;
+      border: 1px solid var(--line);
+      border-radius: .625rem;
+      background: var(--bg);
+      color: var(--ink);
+      font-weight: 650;
+      text-align: start;
+    }
+
+    #theme:hover { background: var(--tint); }
+    .theme-choice { display: inline-flex; align-items: center; gap: .625rem; color: var(--muted); font-size: .875rem; }
+    .theme-icons { display: grid; color: var(--ink); }
+    .language-switch {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: .1875rem;
+      border-radius: .5rem;
+      background: var(--tint);
+    }
+
+    .language-switch::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: .1875rem auto .1875rem .1875rem;
+      width: calc(50% - .1875rem);
+      border-radius: .375rem;
+      background: var(--action);
+    }
+
+    .language-switch:has(#language-en:checked)::before { transform: translateX(100%); }
+    .language-switch input { position: absolute; opacity: 0; }
+    .language-switch label {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      padding-inline: .625rem;
+      border-radius: .375rem;
+      font-size: .875rem;
+      cursor: pointer;
+    }
+
+    .language-switch input:checked + label { color: var(--action-ink); }
+    .language-switch input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .settings-toggle svg { transition: transform 260ms ease; }
+      .settings-toggle:hover svg, .settings-toggle:focus-visible svg { transform: rotate(30deg); }
+      .settings-credit a { transition: color 180ms ease; }
+      #theme { transition: background-color 180ms ease; }
+      .language-switch::before { transition: transform 250ms cubic-bezier(.2, .75, .25, 1); }
+      .language-switch label { transition: color 180ms ease; }
+    }
+
     @media (min-width: 760px), (min-width: 500px) and (max-height: 540px) and (orientation: landscape) {
       .stage {
         grid-template-areas: "title wheel" "controls wheel";
@@ -398,7 +492,20 @@
       .spin, #edit { padding-inline: .5rem; font-size: .8125rem; }
     }
 
-    :root.theme-reveal::view-transition-group(root) { animation: none; }
+    .theme-viewport-origin {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .theme-reveal .theme-viewport-origin { view-transition-name: theme-viewport-origin; }
+
+    :root.theme-reveal::view-transition-group(root),
+    :root.theme-reveal::view-transition-group(theme-viewport-origin) { animation: none; }
+    :root.theme-reveal #theme { transition: none; }
 
     :root.theme-reveal::view-transition-old(root),
     :root.theme-reveal::view-transition-new(root) {
@@ -406,34 +513,42 @@
       mix-blend-mode: normal;
     }
 
+    @property --theme-progress {
+      syntax: "<number>";
+      inherits: false;
+      initial-value: 0;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       :root.theme-reveal::view-transition-new(root) {
+        --drift-progress: max(0, calc((var(--theme-progress) - .42) / .58));
+        --drift: calc(var(--drift-progress) * var(--drift-progress));
+        clip-path: circle(calc(var(--theme-radius) * var(--theme-progress)) at
+          calc(var(--theme-x) + var(--theme-dx) * var(--drift)) var(--theme-y));
         animation: reveal-theme 700ms cubic-bezier(.55, .06, .38, 1) both;
       }
     }
 
     @keyframes reveal-theme {
-      from { clip-path: circle(0px at var(--theme-x) var(--theme-y)); }
-      to { clip-path: circle(var(--theme-radius) at var(--theme-end-x) var(--theme-end-y)); }
+      from { --theme-progress: 0; }
+      to { --theme-progress: 1; }
     }
   </style>
 </head>
 <body>
+  <div class="theme-viewport-origin" aria-hidden="true"></div>
   <div class="app">
     <header>
       <div class="brand">Pick Wheel</div>
-      <button class="theme-switch" id="theme" type="button" aria-label="Включить светлую тему">
-        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
-        </svg>
-        <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M20.9 14.1A9 9 0 0 1 9.9 3.1a9 9 0 1 0 11 11Z"/>
+      <button class="settings-toggle" id="open-settings" type="button" aria-label="Настройки" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M10 2h4l.5 2.6 2 .9 2.3-1.4 2.8 2.8-1.4 2.3.8 2 2.6.5v4l-2.6.5-.8 2 1.4 2.3-2.8 2.8-2.3-1.4-2 .9-.5 2.6h-4l-.5-2.6-2-.9-2.3 1.4-2.8-2.8 1.4-2.3-.8-2L.4 15.7v-4l2.6-.5.8-2-1.4-2.3 2.8-2.8 2.3 1.4 2-.9Z" transform="translate(2.4 .9) scale(.8)"/>
+          <circle cx="12" cy="11.9" r="2.8"/>
         </svg>
       </button>
     </header>
     <main class="stage" aria-labelledby="page-title">
-      <h1 id="page-title">Колесо <span>выбора</span></h1>
+      <h1 id="page-title"><span data-copy="titleStart">Колесо</span> <span data-copy="titleEnd">выбора</span></h1>
       <div class="wheel-space">
         <div class="wheel">
           <canvas id="wheel" role="img" aria-label="Колесо вариантов"></canvas>
@@ -446,24 +561,64 @@
           <strong id="status-text">Ожидает вращения</strong>
         </div>
         <button class="primary spin" id="spin" type="button"><span id="spin-label">Крутить колесо</span><span class="spin-icon" aria-hidden="true">↻</span></button>
-        <button class="secondary" id="edit" type="button">Изменить список <span id="count"></span></button>
+        <button class="secondary" id="edit" type="button"><span data-copy="edit">Изменить список</span><span id="count"></span></button>
       </div>
     </main>
   </div>
 
+  <dialog id="settings" aria-labelledby="settings-title" closedby="any">
+    <div class="editor settings-panel">
+      <div class="editor-head"><h2 id="settings-title" data-copy="settings">Настройки</h2></div>
+      <div class="editor-content settings-content">
+        <button class="setting-row" id="theme" type="button">
+          <span data-copy="theme">Тема</span>
+          <span class="theme-choice" aria-hidden="true">
+            <span id="theme-value">Тёмная</span>
+            <span class="theme-icons">
+              <svg class="theme-sun" viewBox="0 0 24 24" focusable="false">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+              </svg>
+              <svg class="theme-moon" viewBox="0 0 24 24" focusable="false">
+                <path d="M20.9 14.1A9 9 0 0 1 9.9 3.1a9 9 0 1 0 11 11Z"/>
+              </svg>
+            </span>
+          </span>
+        </button>
+        <div class="setting-row" role="group" aria-labelledby="language-label">
+          <span id="language-label" data-copy="language">Язык</span>
+          <div class="language-switch">
+            <input type="radio" id="language-ru" name="language" value="ru" checked>
+            <label for="language-ru" lang="ru">Русский</label>
+            <input type="radio" id="language-en" name="language" value="en">
+            <label for="language-en" lang="en">English</label>
+          </div>
+        </div>
+        <div class="settings-credit" lang="en">
+          <a href="https://github.com/sskifskii/pick-wheel">pick-wheel</a>
+          <span aria-hidden="true">·</span>
+          <span>authored by <a href="https://github.com/sskifskii">sskifskii</a></span>
+        </div>
+      </div>
+      <footer class="editor-actions">
+        <button class="primary" id="close-settings" type="button" data-copy="done" autofocus>Готово</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="dialog" aria-labelledby="editor-title" closedby="any">
     <div class="editor">
       <div class="editor-head">
-        <h2 id="editor-title">Варианты</h2>
+        <h2 id="editor-title" data-copy="options">Варианты</h2>
       </div>
       <div class="editor-content">
         <div class="editor-import">
-          <button class="import-toggle" id="import-toggle" type="button" aria-expanded="false" aria-controls="bulk-panel">Вставить список</button>
+          <button class="import-toggle" id="import-toggle" type="button" aria-expanded="false" aria-controls="bulk-panel" data-copy="paste">Вставить список</button>
           <div class="bulk-panel" id="bulk-panel" inert>
             <div>
               <div class="bulk-controls">
                 <textarea id="bulk" rows="3" aria-label="Варианты по одному на строку" placeholder="По одному варианту на строку"></textarea>
-                <button class="secondary" id="import" type="button" disabled>Добавить из списка</button>
+                <button class="secondary" id="import" type="button" data-copy="import" disabled>Добавить из списка</button>
               </div>
             </div>
           </div>
@@ -471,10 +626,10 @@
         <div class="items" id="items"></div>
       </div>
       <div class="editor-add">
-        <button class="row add-row" id="add" type="button"><span aria-hidden="true">+</span> Новый вариант</button>
+        <button class="row add-row" id="add" type="button"><span aria-hidden="true">+</span><span data-copy="add">Новый вариант</span></button>
       </div>
       <div class="editor-actions">
-        <button class="primary" id="save" type="button">Сохранить</button>
+        <button class="primary" id="save" type="button" data-copy="save">Сохранить</button>
       </div>
     </div>
   </dialog>
@@ -498,6 +653,7 @@
     const spin = byId("spin");
     const edit = byId("edit");
     const theme = byId("theme");
+    const settings = byId("settings");
     const dialog = byId("dialog");
     const editorContent = dialog.querySelector(".editor-content");
     const items = byId("items");
@@ -509,7 +665,32 @@
     const importButton = byId("import");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    const initialOptions = ["Кино", "Пицца", "Прогулка", "Караоке", "Кофе", "Настолки"];
+    const translations = {
+      ru: {
+        titleStart: "Колесо", titleEnd: "выбора", edit: "Изменить список", settings: "Настройки",
+        theme: "Тема", light: "Светлая", dark: "Тёмная", switchLight: "Включить светлую тему",
+        switchDark: "Включить тёмную тему", language: "Язык", done: "Готово", options: "Варианты",
+        paste: "Вставить список", import: "Добавить из списка", add: "Новый вариант", save: "Сохранить",
+        bulkLabel: "Варианты по одному на строку", bulkPlaceholder: "По одному варианту на строку",
+        optionPlaceholder: "Имя, слово или фраза", option: "Вариант", remove: "Удалить вариант",
+        result: "Результат", ready: "Ожидает вращения", empty: "Добавьте варианты в список",
+        spin: "Крутить колесо", spinning: "Колесо крутится…", draw: "Розыгрыш", winner: "Победитель",
+        wheelLabel: "Колесо вариантов, сегментов:",
+        defaults: ["Кино", "Пицца", "Прогулка", "Караоке", "Кофе", "Настолки"]
+      },
+      en: {
+        titleStart: "Wheel of", titleEnd: "Choice", edit: "Edit list", settings: "Settings",
+        theme: "Theme", light: "Light", dark: "Dark", switchLight: "Switch to light theme",
+        switchDark: "Switch to dark theme", language: "Language", done: "Done", options: "Options",
+        paste: "Paste a list", import: "Add from list", add: "New option", save: "Save",
+        bulkLabel: "Options, one per line", bulkPlaceholder: "One option per line",
+        optionPlaceholder: "Name, word, or phrase", option: "Option", remove: "Remove option",
+        result: "Result", ready: "Ready to spin", empty: "Add options to the list",
+        spin: "Spin the wheel", spinning: "Spinning…", draw: "Draw", winner: "Winner",
+        wheelLabel: "Wheel of options, segments:",
+        defaults: ["Movies", "Pizza", "Walk", "Karaoke", "Coffee", "Board games"]
+      }
+    };
     const palette = ["#ff7846", "#b4a0ff", "#eff35e", "#75baff", "#ff83af", "#60dfb4", "#ffc456", "#69e1ec"];
     const fullTurn = Math.PI * 2;
     const pointerAngle = -Math.PI / 2;
@@ -531,21 +712,58 @@
       }
     }
 
-    const savedOptions = read("pick-wheel.options", initialOptions);
-    let options = Array.isArray(savedOptions)
+    let language = read("pick-wheel.language", "ru") === "en" ? "en" : "ru";
+    let copy = translations[language];
+    const savedOptions = read("pick-wheel.options", null);
+    let usesDefaultOptions = !Array.isArray(savedOptions);
+    let options = !usesDefaultOptions
       ? savedOptions.filter((value) => typeof value === "string" && value.trim())
-      : [...initialOptions];
+      : copy.defaults;
     let angle = 0;
     let spinning = false;
+    let winningIndex = null;
 
     function applyTheme(value) {
       const dark = value === "dark";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      theme.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+      byId("theme-value").textContent = dark ? copy.dark : copy.light;
+      theme.setAttribute("aria-label", `${copy.theme}. ${dark ? copy.switchLight : copy.switchDark}`);
     }
 
+    function applyLanguage(value) {
+      language = value;
+      copy = translations[value];
+      document.documentElement.lang = value;
+      document.title = `Pick Wheel — ${copy.titleStart} ${copy.titleEnd}`;
+      byId(`language-${value}`).checked = true;
+      document.querySelectorAll("[data-copy]").forEach((element) => {
+        element.textContent = copy[element.dataset.copy];
+      });
+      byId("open-settings").setAttribute("aria-label", copy.settings);
+      bulk.setAttribute("aria-label", copy.bulkLabel);
+      bulk.placeholder = copy.bulkPlaceholder;
+      applyTheme(document.documentElement.dataset.theme);
+      if (usesDefaultOptions) options = copy.defaults;
+      paintWheel();
+      updateControls();
+      renderStatus();
+    }
+
+    byId("open-settings").addEventListener("click", () => settings.showModal());
+    byId("close-settings").addEventListener("click", () => settings.close());
+    settings.addEventListener("change", (event) => {
+      if (event.target.name !== "language" || event.target.value === language) return;
+      applyLanguage(event.target.value);
+      store("pick-wheel.language", language);
+      if (!reducedMotion.matches) {
+        for (const panel of [settings.querySelector(".settings-panel"), document.querySelector(".stage")]) {
+          panel.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+        }
+      }
+    });
+
     applyTheme(read("pick-wheel.theme", "dark"));
-    theme.addEventListener("click", async () => {
+    theme.addEventListener("click", async (event) => {
       const root = document.documentElement;
       if (root.classList.contains("theme-reveal")) return;
 
@@ -559,24 +777,38 @@
         return;
       }
 
-      const { left, top, width, height } = theme.getBoundingClientRect();
-      const x = left + width / 2;
-      const y = top + height / 2;
-      // Move the center outward as the circle grows to make the visible arc flatter.
+      let { clientX: x, clientY: y } = event;
+      if (!event.pointerType && event.detail === 0) {
+        const icon = theme.querySelector(value === "light" ? ".theme-sun" : ".theme-moon");
+        const { left, top, width, height } = icon.getBoundingClientRect();
+        x = left + width / 2;
+        y = top + height / 2;
+      }
+      // Widen the arc late in the reveal while keeping it at the starting height.
       const endX = x + (x - innerWidth / 2) * .75;
-      const endY = y + (y - innerHeight / 2) * .75;
-      const cornerRadius = Math.hypot(Math.max(endX, innerWidth - endX), Math.max(endY, innerHeight - endY));
+      const cornerRadius = Math.hypot(Math.max(endX, innerWidth - endX), Math.max(y, innerHeight - y));
       const overscan = Math.max(24, Math.hypot(innerWidth, innerHeight) * .05);
       root.style.setProperty("--theme-x", `${x}px`);
       root.style.setProperty("--theme-y", `${y}px`);
-      root.style.setProperty("--theme-end-x", `${endX}px`);
-      root.style.setProperty("--theme-end-y", `${endY}px`);
+      root.style.setProperty("--theme-dx", `${endX - x}px`);
       root.style.setProperty("--theme-radius", `${Math.ceil(cornerRadius + overscan)}px`);
       root.classList.add("theme-reveal");
+      // The transition snapshot can receive a tap as if it were outside the dialog.
+      settings.setAttribute("closedby", "closerequest");
 
       try {
-        await document.startViewTransition(updateTheme).finished;
+        const transition = document.startViewTransition(updateTheme);
+        await transition.ready.then(() => {
+          // Mobile browser controls can inset the viewport within the snapshot.
+          const marker = getComputedStyle(root, "::view-transition-group(theme-viewport-origin)");
+          if (marker.transform === "none") return;
+          const { e, f } = new DOMMatrixReadOnly(marker.transform);
+          root.style.setProperty("--theme-x", `${x + e}px`);
+          root.style.setProperty("--theme-y", `${y + f}px`);
+        }, () => {});
+        await transition.finished;
       } finally {
+        settings.setAttribute("closedby", "any");
         root.classList.remove("theme-reveal");
       }
     });
@@ -680,13 +912,20 @@
     function updateControls() {
       spin.disabled = spinning || !options.length;
       edit.disabled = spinning;
-      byId("spin-label").textContent = spinning ? "Колесо крутится…" : "Крутить колесо";
+      byId("spin-label").textContent = spinning ? copy.spinning : copy.spin;
       byId("count").textContent = String(options.length);
-      canvas.setAttribute("aria-label", `Колесо вариантов, сегментов: ${options.length}`);
+      canvas.setAttribute("aria-label", `${copy.wheelLabel} ${options.length}`);
+    }
+
+    function renderStatus() {
+      if (spinning) setStatus(copy.draw, copy.spinning);
+      else if (winningIndex !== null) setStatus(copy.winner, options[winningIndex], true);
+      else setStatus(copy.result, options.length ? copy.ready : copy.empty);
     }
 
     function showReady() {
-      setStatus("Результат", options.length ? "Ожидает вращения" : "Добавьте варианты в список");
+      winningIndex = null;
+      renderStatus();
       updateControls();
     }
 
@@ -704,8 +943,9 @@
         angle = target;
         canvas.style.transform = `rotate(${angle}rad)`;
         spinning = false;
+        winningIndex = winner;
         updateControls();
-        setStatus("Победитель", options[winner], true);
+        renderStatus();
       }
 
       if (reducedMotion.matches) {
@@ -715,7 +955,7 @@
 
       spinning = true;
       updateControls();
-      setStatus("Розыгрыш", "Колесо крутится…");
+      renderStatus();
       const animation = canvas.animate(
         [{ transform: `rotate(${angle}rad)` }, { transform: `rotate(${end}rad)` }],
         { duration: 3600, easing: "cubic-bezier(.14,.66,.12,1)" }
@@ -733,14 +973,16 @@
       const rows = draftRows();
       rows.forEach((slot, index) => {
         slot.querySelector(".swatch").style.background = colorAt(index, rows.length);
-        slot.querySelector("input").setAttribute("aria-label", `Вариант ${index + 1}`);
-        slot.querySelector("button").setAttribute("aria-label", `Удалить вариант ${index + 1}`);
+        slot.querySelector("input").setAttribute("aria-label", `${copy.option} ${index + 1}`);
+        slot.querySelector("button").setAttribute("aria-label", `${copy.remove} ${index + 1}`);
       });
     }
 
     function createRow(value) {
       const slot = byId("option-row").content.firstElementChild.cloneNode(true);
-      slot.querySelector("input").value = value;
+      const input = slot.querySelector("input");
+      input.value = value;
+      input.placeholder = copy.optionPlaceholder;
       return slot;
     }
 
@@ -942,19 +1184,24 @@
       setImportOpen(false);
     });
 
-    if (!("closedBy" in dialog)) {
+    function enableBackdropDismiss(modal) {
+      if ("closedBy" in modal) return;
       let startedOutside = false;
       const outsideDialog = (event) => {
-        const { left, top, right, bottom } = dialog.getBoundingClientRect();
-        return event.target === dialog &&
+        if (modal === settings && document.documentElement.classList.contains("theme-reveal")) return false;
+        const { left, top, right, bottom } = modal.getBoundingClientRect();
+        return event.target === modal &&
           (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
       };
-      dialog.addEventListener("pointerdown", (event) => { startedOutside = outsideDialog(event); });
-      dialog.addEventListener("click", (event) => {
-        if (startedOutside && outsideDialog(event)) dialog.close();
+      modal.addEventListener("pointerdown", (event) => { startedOutside = outsideDialog(event); });
+      modal.addEventListener("click", (event) => {
+        if (startedOutside && outsideDialog(event)) modal.close();
         startedOutside = false;
       });
     }
+
+    enableBackdropDismiss(dialog);
+    enableBackdropDismiss(settings);
 
     save.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
@@ -963,6 +1210,7 @@
       if (values.length === options.length && values.every((value, index) => value === options[index])) return;
 
       options = values;
+      usesDefaultOptions = false;
       store("pick-wheel.options", options);
       angle = 0;
       canvas.style.transform = "";
@@ -970,7 +1218,7 @@
       showReady();
     });
 
-    showReady();
+    applyLanguage(language);
   </script>
 </body>
 </html>
