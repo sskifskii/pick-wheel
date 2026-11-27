@@ -6,63 +6,106 @@
   <title>Pick Wheel — колесо выбора</title>
   <style>
     :root {
-      color-scheme: light;
-      --bg: #f7f5ff;
-      --surface: #fffdff;
-      --ink: #211a36;
-      --muted: #635b78;
-      --line: #ded7ef;
-      --accent: #6739db;
-      --accent-hover: #5428c2;
-      --tint: #eee6ff;
-      --glow: #e8dbff;
-      --shadow: #2e146c26;
+      color-scheme: dark;
+      --bg: #131312;
+      --surface: #1e1e1c;
+      --ink: #f2f0e9;
+      --muted: #a8a69d;
+      --line: #383834;
+      --tint: #292925;
+      --action: #efede5;
+      --action-hover: #dcd9cd;
+      --action-ink: #181815;
+      --winner: #d8ea88;
+      --empty-wheel: #32322e;
     }
 
-    :root[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #151123;
-      --surface: #211a34;
-      --ink: #fbf7ff;
-      --muted: #beb4d1;
-      --line: #443655;
-      --accent: #7548e8;
-      --accent-hover: #895ff2;
-      --tint: #33244e;
-      --glow: #302050;
-      --shadow: #0006;
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f0eee7;
+      --surface: #e6e3da;
+      --ink: #20201d;
+      --muted: #5f5e54;
+      --line: #c7c3b6;
+      --tint: #dbd7cc;
+      --action: #242421;
+      --action-hover: #3c3c35;
+      --action-ink: #f5f2e9;
+      --winner: #465817;
+      --empty-wheel: #cfcbc0;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
 
+    html, body { overflow: clip; }
+
     body {
       margin: 0;
       color: var(--ink);
-      background: radial-gradient(ellipse at 50% 45%, var(--glow), transparent 65%), var(--bg);
+      background: var(--bg);
       font: 500 1rem/1.4 system-ui, sans-serif;
-      overflow: hidden;
     }
 
     button, input, textarea { font: inherit; }
     button { cursor: pointer; }
-    button:disabled { cursor: default; opacity: .58; }
-    :focus-visible { outline: 3px solid #9165ff; outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
     .app {
       height: 100vh;
       height: 100dvh;
       display: grid;
       grid-template-rows: auto minmax(0, 1fr);
-      max-width: 70rem;
+      overflow: clip;
+      max-width: 77rem;
       margin-inline: auto;
-      padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
-        max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      padding: max(12px, env(safe-area-inset-top))
+        max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-left));
     }
 
-    header { display: flex; align-items: center; justify-content: space-between; min-width: 0; }
-    .brand { display: flex; align-items: center; gap: .55rem; font-size: 1.15rem; font-weight: 850; letter-spacing: -.045em; }
-    .brand-mark { width: 1.55rem; aspect-ratio: 1; border: 3px solid var(--surface); border-radius: 50%; background: conic-gradient(#8054f1 0 25%, #ff85b7 25% 50%, #ffcd76 50% 75%, #61dbc4 75%); box-shadow: 0 0 0 1px var(--line); }
-    .theme-icon { font-size: 1.25rem; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand { font-weight: 750; letter-spacing: -.035em; }
+
+    .theme-switch {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .theme-switch:hover { color: var(--ink); }
+    .theme-switch svg {
+      grid-area: 1 / 1;
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .theme-moon, :root[data-theme="light"] .theme-sun {
+      opacity: 0;
+    }
+
+    :root[data-theme="light"] .theme-moon {
+      opacity: 1;
+    }
 
     .icon-button, .secondary, .primary {
       display: inline-flex;
@@ -70,135 +113,327 @@
       justify-content: center;
       gap: .5rem;
       min-height: 44px;
-      padding-inline: .85rem;
+      padding-inline: .875rem;
       border: 1px solid var(--line);
-      border-radius: .9rem;
-      background: var(--surface);
+      border-radius: .375rem;
+      background: transparent;
       color: var(--ink);
-      font-weight: 750;
-      transition: background .18s, transform .18s, box-shadow .18s;
+      font-weight: 650;
     }
 
     .icon-button { width: 44px; flex: 0 0 44px; padding: 0; }
-    .secondary:hover, .icon-button:hover { background: var(--tint); }
-    button:active:not(:disabled) { transform: scale(.97); }
-    .primary { border-color: transparent; background: var(--accent); color: white; }
-    .primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .secondary:hover:not(:disabled), .icon-button:hover { background: var(--tint); }
+    .primary { border-color: transparent; background: var(--action); color: var(--action-ink); }
+    .primary:hover:not(:disabled) { background: var(--action-hover); }
 
     .stage {
       display: grid;
-      grid-template-rows: minmax(0, 1fr) auto;
-      min-height: 0;
-      align-items: center;
-      justify-items: center;
-      gap: clamp(4px, 1.5dvh, 16px);
+      grid-template-areas: "title" "wheel" "controls";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: clamp(.5rem, 2.5dvh, 1.25rem);
+      width: min(100%, 33rem);
+      height: min(100%, calc(min(100vw, 33rem) + 16rem));
+      align-self: center;
+      margin-inline: auto;
+      padding-block: clamp(1.25rem, 4dvh, 3rem) .5rem;
+    }
+
+    .stage h1 {
+      grid-area: title;
+      margin: 0;
+      font-size: clamp(1.875rem, 9vw, 3.5rem);
+      line-height: .97;
+      font-weight: 800;
+      letter-spacing: -.065em;
     }
 
     .wheel-space {
-      align-self: stretch;
-      width: 100%;
+      grid-area: wheel;
       display: grid;
       place-items: center;
-      container-type: size;
+      min-width: 0;
       min-height: 0;
+      container-type: size;
+      overflow: clip;
     }
 
     .wheel {
+      --wheel-padding: min(clamp(1.125rem, 4.5vw, 3.75rem), 10cqw, 10cqh);
       position: relative;
-      width: min(95cqw, 92cqh, 32rem);
+      width: min(29rem, max(0px, calc(min(100cqw, 100cqh) - 2 * var(--wheel-padding))));
       aspect-ratio: 1;
-      padding: 2%;
-      padding: min(2cqw, 2cqh);
-      border: 1px solid var(--line);
-      border-radius: 50%;
-      background: var(--surface);
-      box-shadow: 0 12px 45px var(--shadow), 0 0 0 5px var(--tint);
     }
 
     canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+    canvas[data-empty] { background-color: var(--empty-wheel); }
     .pointer {
       position: absolute;
-      top: -4%;
+      top: -2.8%;
       left: 50%;
-      width: 10%;
-      height: 13%;
+      width: 5.5%;
+      height: 7%;
       background: var(--ink);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
       transform: translateX(-50%);
     }
 
-    .controls { width: min(100%, 24rem); display: grid; gap: clamp(4px, 1.25dvh, 12px); }
-    .result {
-      min-width: 0;
-      min-height: 3.5rem;
+    .controls {
+      grid-area: controls;
       display: grid;
-      align-content: center;
-      text-align: center;
-      padding: .3rem .75rem;
-      border: 1px solid var(--line);
-      border-radius: 1rem;
-      background: var(--surface);
+      gap: .5rem;
+      min-width: 0;
     }
 
-    .result small { color: var(--muted); font-size: .72rem; font-weight: 720; }
-    .result strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
-    .result[data-winner] { border-color: #9769ff; animation: celebrate .45s ease-out; }
-    @keyframes celebrate { 45% { transform: scale(1.035); box-shadow: 0 0 24px var(--shadow); } }
-    .spin { min-height: 52px; font-size: 1.05rem; box-shadow: 0 6px 16px var(--shadow); }
-    .spin-icon { font-size: 1.4em; line-height: 1; }
+    .result {
+      min-width: 0;
+      padding: .65rem 0 .7rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .result small, #count {
+      color: var(--muted);
+      font: 500 .75rem/1.35 ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result small { display: block; margin-bottom: .2rem; }
+    .result strong {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      block-size: 2lh;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      font-size: 1.125rem;
+      line-height: 1.2;
+    }
+
+    .result[data-winner] { border-color: var(--winner); }
+    .result[data-winner] small { color: var(--winner); }
+    .spin { min-height: 50px; }
+    .spin, #edit { justify-content: space-between; }
+    .spin-icon { font-size: 1.25rem; line-height: 1; }
 
     dialog {
-      width: min(calc(100% - 20px), 32rem);
-      max-height: calc(100dvh - 20px);
+      --editor-padding: clamp(.875rem, 4vw, 1.5rem);
+      --editor-spacing: clamp(.625rem, 2.5dvh, 1.125rem);
+      width: min(calc(100% - 24px), 34rem);
+      max-height: calc(var(--editor-viewport-height, 100dvh) - 20px);
       padding: 0;
       overflow: hidden;
       color: var(--ink);
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 1.25rem;
-      box-shadow: 0 24px 90px #11062655;
+      border-radius: 1.125rem;
+      box-shadow: 0 20px 56px #0003;
     }
 
-    dialog::backdrop { background: #120b27ab; }
-    dialog[open] { animation: enter .2s ease-out; }
-    @keyframes enter { from { opacity: 0; transform: translateY(10px) scale(.98); } }
-    .editor { display: flex; flex-direction: column; max-height: calc(100dvh - 22px); }
-    .editor-head, .editor-actions { padding: .75rem; display: flex; align-items: center; gap: .5rem; }
-    .editor-head { justify-content: space-between; border-bottom: 1px solid var(--line); }
-    .editor-head h2 { margin: 0; font-size: 1.1rem; }
-    .editor-content { padding: .75rem; overflow: auto; overscroll-behavior: contain; }
-    .items { display: grid; gap: .45rem; }
-    .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .45rem; }
-    .dot { width: .65rem; height: .65rem; border-radius: 50%; }
-    input, textarea { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: .8rem; padding: .45rem .65rem; color: var(--ink); background: var(--bg); }
-    textarea { display: block; resize: vertical; }
-    details { margin-top: .7rem; }
-    summary { cursor: pointer; color: var(--muted); padding-block: .35rem; }
-    .bulk-controls { display: grid; gap: .4rem; }
-    .editor-actions { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: space-between; }
-    .editor-actions .primary { margin-inline-start: auto; }
-
-    @media (min-width: 720px) and (orientation: landscape) {
-      .stage { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; }
-      .controls { justify-self: start; }
+    dialog[data-visual-viewport] {
+      position: fixed;
+      inset-block: var(--editor-viewport-center) auto;
+      margin-block: 0;
+      translate: 0 -50%;
     }
 
-    @media (max-height: 390px) and (orientation: landscape) {
-      .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    dialog::backdrop {
+      background: #10100f75;
+      backdrop-filter: blur(9px);
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
+    .editor {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+      max-height: calc(var(--editor-viewport-height, 100dvh) - 22px);
+    }
+    .editor-head, .editor-actions {
+      display: flex;
+      align-items: center;
+      gap: .625rem;
+      padding: var(--editor-spacing) var(--editor-padding);
+    }
+
+    .editor-head { border-bottom: 1px solid var(--line); }
+    .editor-head h2 { margin: 0; font-size: clamp(1.375rem, 5vw, 1.875rem); line-height: 1.05; letter-spacing: -.045em; }
+    .editor-content {
+      padding: var(--editor-spacing) var(--editor-padding) 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      overflow-anchor: none;
+      scroll-padding-block: var(--editor-spacing);
+    }
+
+    .row-slot, .bulk-panel { display: grid; grid-template-rows: 1fr; }
+    .row-slot > div, .bulk-panel > div { overflow: hidden; }
+    .row-slot .row { margin-bottom: .5rem; }
+    .row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .375rem;
+      padding: .1875rem .25rem .1875rem .75rem;
+      border: 1px solid var(--line);
+      border-radius: .625rem;
+      background: var(--bg);
+    }
+
+    .swatch { width: .25rem; height: 1.25rem; border-radius: .25rem; }
+    .row input, .bulk-controls textarea { width: 100%; min-width: 0; min-height: 44px; padding: .45rem .625rem; color: var(--ink); }
+    .row input { border: 0; background: transparent; }
+    .row input:focus-visible { outline-offset: -2px; border-radius: .25rem; }
+    .row .icon-button { border-color: transparent; color: var(--muted); font-size: 1.25rem; }
+    .row .icon-button:hover { color: var(--ink); }
+    .row .icon-button:focus-visible { outline-offset: -3px; }
+
+    .editor-add { padding: .25rem var(--editor-padding) var(--editor-spacing); }
+    .add-row {
+      width: 100%;
+      min-height: 52px;
+      grid-template-columns: 1rem minmax(0, 1fr);
+      gap: .5rem;
+      padding-inline: .75rem;
+      border-style: dashed;
+      background: transparent;
+      color: var(--muted);
+      text-align: start;
+    }
+
+    .add-row:hover { background: var(--tint); color: var(--ink); }
+    .add-row span { font-size: 1.25rem; line-height: 1; }
+
+    .editor-import { margin-bottom: .75rem; }
+    .import-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      width: 100%;
+      padding-inline: .75rem;
+      border: 0;
+      border-radius: .375rem;
+      background: transparent;
+      color: var(--muted);
+      font-size: .875rem;
+      cursor: pointer;
+    }
+
+    .import-toggle:hover { background: var(--tint); color: var(--ink); }
+    .import-toggle::after {
+      content: "";
+      width: .5rem;
+      aspect-ratio: 1;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: translateY(-.125rem) rotate(45deg);
+    }
+
+    .import-toggle[aria-expanded="true"]::after { transform: translateY(.125rem) rotate(225deg); }
+    .bulk-panel[inert] { grid-template-rows: 0fr; }
+    @media (prefers-reduced-motion: no-preference) {
+      .bulk-panel { transition: grid-template-rows 280ms cubic-bezier(.25, .8, .25, 1); }
+      .import-toggle::after { transition: transform 280ms ease; }
+      .add-row { transition: background-color 180ms ease, color 180ms ease; }
+
+      @supports (transition-behavior: allow-discrete) {
+        dialog {
+          opacity: 0;
+          transform: translateY(.5rem);
+          transition: opacity 200ms ease, transform 200ms ease, display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+        }
+
+        dialog[open] { opacity: 1; transform: none; }
+        dialog::backdrop {
+          opacity: 0;
+          transition: opacity 200ms ease, display 200ms allow-discrete, overlay 200ms allow-discrete;
+        }
+
+        dialog[open]::backdrop { opacity: 1; }
+
+        @starting-style {
+          dialog[open] { opacity: 0; transform: translateY(.5rem); }
+          dialog[open]::backdrop { opacity: 0; }
+        }
+      }
+    }
+    .bulk-controls { display: grid; justify-items: end; gap: .5rem; padding: .25rem 0 .5rem; }
+    .bulk-controls textarea { resize: vertical; border: 1px solid var(--line); border-radius: .625rem; background: var(--bg); }
+    .editor-actions { justify-content: flex-end; border-top: 1px solid var(--line); }
+    .editor-actions .primary { min-width: 8rem; background: var(--winner); }
+    .editor-actions .primary:hover { background: color-mix(in srgb, var(--winner) 82%, var(--action)); }
+
+    @media (min-width: 760px), (min-width: 500px) and (max-height: 540px) and (orientation: landscape) {
+      .stage {
+        grid-template-areas: "title wheel" "controls wheel";
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+        grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1fr);
+        column-gap: clamp(1.5rem, 6vw, 6.25rem);
+        row-gap: clamp(1rem, 4dvh, 2.5rem);
+        width: 100%;
+        height: 100%;
+      }
+
+      .stage h1 {
+        align-self: end;
+        font-size: clamp(2.25rem, min(7vw, 11dvh), 6.375rem);
+      }
+
+      .stage h1 span { display: block; }
+      .controls { align-self: start; width: min(100%, 22rem); }
+    }
+
+    @media (max-height: 540px), (max-width: 599px) and (max-height: 680px) {
+      .app { padding-block: max(.375rem, env(safe-area-inset-top)) max(.625rem, env(safe-area-inset-bottom)); }
+      .stage { row-gap: .5rem; padding-block: .625rem 0; }
+      .wheel { --wheel-padding: min(1rem, 10cqw, 10cqh); }
+      .result { padding-block: .35rem; }
+      .result strong { font-size: 1rem; }
+      .spin { min-height: 44px; }
+    }
+
+    @media (max-height: 340px) and (min-width: 500px) {
+      .stage h1 { font-size: clamp(1.375rem, 4.2vw, 2rem); }
+      .stage h1 span { display: inline; }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .result { grid-column: 1 / -1; }
+      .spin, #edit { padding-inline: .5rem; font-size: .8125rem; }
+    }
+
+    :root.theme-reveal::view-transition-group(root) { animation: none; }
+
+    :root.theme-reveal::view-transition-old(root),
+    :root.theme-reveal::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :root.theme-reveal::view-transition-new(root) {
+        animation: reveal-theme 700ms cubic-bezier(.55, .06, .38, 1) both;
+      }
+    }
+
+    @keyframes reveal-theme {
+      from { clip-path: circle(0px at var(--theme-x) var(--theme-y)); }
+      to { clip-path: circle(var(--theme-radius) at var(--theme-end-x) var(--theme-end-y)); }
     }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Pick Wheel</div>
-      <button class="icon-button theme-icon" id="theme" type="button"></button>
+      <div class="brand">Pick Wheel</div>
+      <button class="theme-switch" id="theme" type="button" aria-label="Включить светлую тему">
+        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+        <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.9 14.1A9 9 0 0 1 9.9 3.1a9 9 0 1 0 11 11Z"/>
+        </svg>
+      </button>
     </header>
-    <main class="stage" aria-label="Колесо выбора">
+    <main class="stage" aria-labelledby="page-title">
+      <h1 id="page-title">Колесо <span>выбора</span></h1>
       <div class="wheel-space">
         <div class="wheel">
           <canvas id="wheel" role="img" aria-label="Колесо вариантов"></canvas>
@@ -207,37 +442,54 @@
       </div>
       <div class="controls">
         <div class="result" id="result" role="status" aria-atomic="true">
-          <small id="status-label">Колесо выбора</small>
-          <strong id="status-text">Кого выберет колесо?</strong>
+          <small id="status-label">Результат</small>
+          <strong id="status-text">Ожидает вращения</strong>
         </div>
-        <button class="primary spin" id="spin" type="button"><span class="spin-icon" aria-hidden="true">↻</span><span id="spin-label">Крутить колесо</span></button>
+        <button class="primary spin" id="spin" type="button"><span id="spin-label">Крутить колесо</span><span class="spin-icon" aria-hidden="true">↻</span></button>
         <button class="secondary" id="edit" type="button">Изменить список <span id="count"></span></button>
       </div>
     </main>
   </div>
 
-  <dialog id="dialog" aria-labelledby="editor-title">
+  <dialog id="dialog" aria-labelledby="editor-title" closedby="any">
     <div class="editor">
       <div class="editor-head">
         <h2 id="editor-title">Варианты</h2>
-        <button class="icon-button" id="close" type="button" aria-label="Закрыть без сохранения" autofocus>✕</button>
       </div>
       <div class="editor-content">
-        <div class="items" id="items"></div>
-        <details>
-          <summary>Вставить список</summary>
-          <div class="bulk-controls">
-            <textarea id="bulk" rows="3" aria-label="Варианты по одному на строку" placeholder="По одному варианту на строку"></textarea>
-            <button class="secondary" id="import" type="button" disabled>Добавить из списка</button>
+        <div class="editor-import">
+          <button class="import-toggle" id="import-toggle" type="button" aria-expanded="false" aria-controls="bulk-panel">Вставить список</button>
+          <div class="bulk-panel" id="bulk-panel" inert>
+            <div>
+              <div class="bulk-controls">
+                <textarea id="bulk" rows="3" aria-label="Варианты по одному на строку" placeholder="По одному варианту на строку"></textarea>
+                <button class="secondary" id="import" type="button" disabled>Добавить из списка</button>
+              </div>
+            </div>
           </div>
-        </details>
+        </div>
+        <div class="items" id="items"></div>
+      </div>
+      <div class="editor-add">
+        <button class="row add-row" id="add" type="button"><span aria-hidden="true">+</span> Новый вариант</button>
       </div>
       <div class="editor-actions">
-        <button class="secondary" id="add" type="button">＋ Добавить</button>
-        <button class="primary" id="save" type="button">Готово</button>
+        <button class="primary" id="save" type="button">Сохранить</button>
       </div>
     </div>
   </dialog>
+
+  <template id="option-row">
+    <div class="row-slot">
+      <div>
+        <div class="row">
+          <span class="swatch" aria-hidden="true"></span>
+          <input type="text" enterkeyhint="enter" placeholder="Имя, слово или фраза">
+          <button class="icon-button" type="button">×</button>
+        </div>
+      </div>
+    </div>
+  </template>
 
   <script>
     const byId = (id) => document.getElementById(id);
@@ -247,13 +499,18 @@
     const edit = byId("edit");
     const theme = byId("theme");
     const dialog = byId("dialog");
+    const editorContent = dialog.querySelector(".editor-content");
     const items = byId("items");
+    const add = byId("add");
+    const save = byId("save");
+    const importToggle = byId("import-toggle");
+    const bulkPanel = byId("bulk-panel");
     const bulk = byId("bulk");
     const importButton = byId("import");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
     const initialOptions = ["Кино", "Пицца", "Прогулка", "Караоке", "Кофе", "Настолки"];
-    const palette = ["#dac5ff", "#ffb0d4", "#ffce87", "#a6ecda", "#aecfff", "#fbadc0", "#e7ed9f", "#a3e1fb"];
+    const palette = ["#ff7846", "#b4a0ff", "#eff35e", "#75baff", "#ff83af", "#60dfb4", "#ffc456", "#69e1ec"];
     const fullTurn = Math.PI * 2;
     const pointerAngle = -Math.PI / 2;
     const graphemes = new Intl.Segmenter();
@@ -280,27 +537,53 @@
       : [...initialOptions];
     let angle = 0;
     let spinning = false;
-    let draft = [];
 
     function applyTheme(value) {
       const dark = value === "dark";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      const label = dark ? "Включить светлую тему" : "Включить тёмную тему";
-      theme.textContent = dark ? "☀" : "☾";
-      theme.setAttribute("aria-label", label);
-      theme.title = label;
+      theme.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
     }
 
-    applyTheme(read("pick-wheel.theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-    theme.addEventListener("click", () => {
-      const value = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      applyTheme(value);
-      store("pick-wheel.theme", value);
+    applyTheme(read("pick-wheel.theme", "dark"));
+    theme.addEventListener("click", async () => {
+      const root = document.documentElement;
+      if (root.classList.contains("theme-reveal")) return;
+
+      const value = root.dataset.theme === "dark" ? "light" : "dark";
+      const updateTheme = () => {
+        applyTheme(value);
+        store("pick-wheel.theme", value);
+      };
+      if (reducedMotion.matches || !document.startViewTransition) {
+        updateTheme();
+        return;
+      }
+
+      const { left, top, width, height } = theme.getBoundingClientRect();
+      const x = left + width / 2;
+      const y = top + height / 2;
+      // Move the center outward as the circle grows to make the visible arc flatter.
+      const endX = x + (x - innerWidth / 2) * .75;
+      const endY = y + (y - innerHeight / 2) * .75;
+      const cornerRadius = Math.hypot(Math.max(endX, innerWidth - endX), Math.max(endY, innerHeight - endY));
+      const overscan = Math.max(24, Math.hypot(innerWidth, innerHeight) * .05);
+      root.style.setProperty("--theme-x", `${x}px`);
+      root.style.setProperty("--theme-y", `${y}px`);
+      root.style.setProperty("--theme-end-x", `${endX}px`);
+      root.style.setProperty("--theme-end-y", `${endY}px`);
+      root.style.setProperty("--theme-radius", `${Math.ceil(cornerRadius + overscan)}px`);
+      root.classList.add("theme-reveal");
+
+      try {
+        await document.startViewTransition(updateTheme).finished;
+      } finally {
+        root.classList.remove("theme-reveal");
+      }
     });
 
     function colorAt(index, count) {
       if (count > palette.length) {
-        return `hsl(${(265 + index * 137.508) % 360} 76% ${index % 2 ? 82 : 74}%)`;
+        return `hsl(${(18 + index * 137.508) % 360} 86% ${index % 2 ? 74 : 66}%)`;
       }
       return palette[index];
     }
@@ -326,11 +609,12 @@
       const slice = fullTurn / Math.max(1, count);
       const start = pointerAngle - slice / 2;
       ctx.clearRect(0, 0, size, size);
+      canvas.toggleAttribute("data-empty", !count);
 
-      if (count <= 1) {
+      if (count === 1) {
         ctx.beginPath();
         ctx.arc(center, center, radius, 0, fullTurn);
-        ctx.fillStyle = count ? colorAt(0, count) : "#dfd7ed";
+        ctx.fillStyle = colorAt(0, count);
         ctx.fill();
       } else {
         options.forEach((_, index) => {
@@ -341,16 +625,16 @@
           ctx.closePath();
           ctx.fillStyle = colorAt(index, count);
           ctx.fill();
-          ctx.strokeStyle = "#ffffff9e";
-          ctx.lineWidth = Math.max(1, radius * .012);
+          ctx.strokeStyle = "#171714";
+          ctx.lineWidth = Math.max(1, radius * .008);
           ctx.stroke();
         });
       }
 
-      const fontSize = Math.min(radius * .13, radius * .65 * slice * .65);
+      const fontSize = Math.min(radius * .105, radius * .65 * slice * .65);
       if (fontSize >= 7 * Math.min(devicePixelRatio || 1, 2)) {
         ctx.font = `750 ${fontSize}px system-ui, sans-serif`;
-        ctx.fillStyle = "#251942";
+        ctx.fillStyle = "#171714";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         options.forEach((option, index) => {
@@ -366,14 +650,14 @@
         });
       }
 
-      const hub = radius * .14;
+      const hub = radius * .11;
       ctx.beginPath();
       ctx.arc(center, center, hub, 0, fullTurn);
-      ctx.fillStyle = "#241839";
+      ctx.fillStyle = "#171714";
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(center, center, hub * .36, 0, fullTurn);
-      ctx.fillStyle = "#fff7ff";
+      ctx.arc(center, center, hub * .28, 0, fullTurn);
+      ctx.fillStyle = "#f5f2e9";
       ctx.fill();
     }
 
@@ -397,12 +681,12 @@
       spin.disabled = spinning || !options.length;
       edit.disabled = spinning;
       byId("spin-label").textContent = spinning ? "Колесо крутится…" : "Крутить колесо";
-      byId("count").textContent = `· ${options.length}`;
+      byId("count").textContent = String(options.length);
       canvas.setAttribute("aria-label", `Колесо вариантов, сегментов: ${options.length}`);
     }
 
     function showReady() {
-      setStatus("Колесо выбора", options.length ? "Что выберет колесо?" : "Добавьте варианты в список");
+      setStatus("Результат", options.length ? "Ожидает вращения" : "Добавьте варианты в список");
       updateControls();
     }
 
@@ -441,73 +725,249 @@
 
     spin.addEventListener("click", spinWheel);
 
-    function renderDraft() {
-      const fragment = document.createDocumentFragment();
-      draft.forEach((value, index) => {
-        const row = document.createElement("div");
-        row.className = "row";
-
-        const dot = document.createElement("span");
-        dot.className = "dot";
-        dot.style.background = colorAt(index, draft.length);
-        dot.setAttribute("aria-hidden", "true");
-
-        const input = document.createElement("input");
-        input.type = "text";
-        input.value = value;
-        input.placeholder = "Имя, слово или фраза";
-        input.setAttribute("aria-label", `Вариант ${index + 1}`);
-        input.addEventListener("input", () => { draft[index] = input.value; });
-
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "icon-button";
-        remove.textContent = "×";
-        remove.setAttribute("aria-label", `Удалить вариант ${index + 1}`);
-        remove.addEventListener("click", () => {
-          draft.splice(index, 1);
-          renderDraft();
-          (items.children[Math.min(index, draft.length - 1)]?.querySelector("input") || byId("add")).focus();
-        });
-
-        row.append(dot, input, remove);
-        fragment.append(row);
-      });
-      items.replaceChildren(fragment);
+    function draftRows() {
+      return Array.from(items.children).filter((slot) => !slot.inert);
     }
 
+    function labelRows() {
+      const rows = draftRows();
+      rows.forEach((slot, index) => {
+        slot.querySelector(".swatch").style.background = colorAt(index, rows.length);
+        slot.querySelector("input").setAttribute("aria-label", `Вариант ${index + 1}`);
+        slot.querySelector("button").setAttribute("aria-label", `Удалить вариант ${index + 1}`);
+      });
+    }
+
+    function createRow(value) {
+      const slot = byId("option-row").content.firstElementChild.cloneNode(true);
+      slot.querySelector("input").value = value;
+      return slot;
+    }
+
+    function revealEditorField(field) {
+      const slot = field.closest(".row-slot");
+      if (slot && slot === draftRows().at(-1)) {
+        editorContent.scrollTop = editorContent.scrollHeight;
+        return;
+      }
+
+      const { top, bottom } = (slot ?? field).getBoundingClientRect();
+      const visible = editorContent.getBoundingClientRect();
+      if (bottom > visible.bottom) editorContent.scrollTop += bottom - visible.bottom;
+      else if (top < visible.top) editorContent.scrollTop += top - visible.top;
+    }
+
+    function followEditorField(field) {
+      revealEditorField(field);
+      if (reducedMotion.matches) return;
+
+      const endsAt = performance.now() + 320;
+      function follow(now) {
+        if (!dialog.open || document.activeElement !== field) return;
+        revealEditorField(field);
+        if (now < endsAt) requestAnimationFrame(follow);
+      }
+      requestAnimationFrame(follow);
+    }
+
+    function animateRow(slot, leaving = false) {
+      const timing = {
+        duration: leaving ? 240 : 290,
+        easing: leaving ? "cubic-bezier(.55, .05, .7, .35)" : "cubic-bezier(.2, .75, .25, 1)",
+        direction: leaving ? "reverse" : "normal",
+        fill: "both"
+      };
+      const space = slot.animate([{ gridTemplateRows: "0fr" }, { gridTemplateRows: "1fr" }], timing);
+      const card = slot.querySelector(".row").animate([
+        { transform: "translateX(-.75rem) scale(.97)", clipPath: "inset(0 100% 0 0 round .625rem)" },
+        { transform: "none", clipPath: "inset(0 round .625rem)" }
+      ], timing);
+      return Promise.allSettled([space.finished, card.finished]).then(() => {
+        if (leaving) slot.remove();
+        space.cancel();
+        card.cancel();
+      });
+    }
+
+    function insertRows(values, after = null) {
+      const slots = values.map(createRow);
+      if (after) after.after(...slots);
+      else items.append(...slots);
+      labelRows();
+      const input = slots.at(-1).querySelector("input");
+      if (!reducedMotion.matches) {
+        // Limit animation work when a large pasted list is mostly offscreen.
+        const animated = slots.length > 8 ? slots.slice(-8) : slots;
+        animated.forEach((slot) => animateRow(slot));
+      }
+      input.focus({ preventScroll: true });
+      followEditorField(input);
+    }
+
+    function setImportOpen(open) {
+      importToggle.setAttribute("aria-expanded", String(open));
+      bulkPanel.inert = !open;
+    }
+
+    function pastedOptions() {
+      return bulk.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+    }
+
+    function fitEditorToViewport() {
+      if (!dialog.open) return;
+      const viewport = window.visualViewport;
+      const constrained = viewport && viewport.scale === 1 && viewport.height + 1 < innerHeight;
+      dialog.toggleAttribute("data-visual-viewport", Boolean(constrained));
+      if (constrained) {
+        dialog.style.setProperty("--editor-viewport-height", `${viewport.height}px`);
+        dialog.style.setProperty("--editor-viewport-center", `${viewport.offsetTop + viewport.height / 2}px`);
+      } else {
+        dialog.style.removeProperty("--editor-viewport-height");
+        dialog.style.removeProperty("--editor-viewport-center");
+      }
+
+      const field = document.activeElement;
+      if (editorContent.contains(field) && field.matches("input, textarea")) revealEditorField(field);
+    }
+
+    window.visualViewport?.addEventListener("resize", fitEditorToViewport);
+    window.visualViewport?.addEventListener("scroll", fitEditorToViewport);
+
     edit.addEventListener("click", () => {
-      draft = options.length ? [...options] : [""];
       bulk.value = "";
       importButton.disabled = true;
-      renderDraft();
+      setImportOpen(false);
+      items.replaceChildren(...(options.length ? options : [""]).map(createRow));
+      labelRows();
+      const field = items.lastElementChild.querySelector("input");
+      field.autofocus = true;
       dialog.showModal();
+      field.autofocus = false;
+      field.focus({ preventScroll: true });
+      fitEditorToViewport();
     });
 
-    byId("close").addEventListener("click", () => dialog.close());
-    byId("add").addEventListener("click", () => {
-      draft.push("");
-      renderDraft();
-      items.lastElementChild.querySelector("input").focus();
+    dialog.addEventListener("pointerdown", (event) => {
+      const button = event.target.closest("button");
+      if (event.button === 0 && button && button !== save && document.activeElement.matches("input, textarea")) {
+        event.preventDefault();
+      }
     });
 
+    add.addEventListener("click", () => insertRows([""]));
+    items.addEventListener("keydown", (event) => {
+      const input = event.target;
+      if (event.isComposing || !input.matches("input")) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (!event.repeat) insertRows([""], input.closest(".row-slot"));
+      } else if ((event.key === "Backspace" || event.key === "Delete") && !input.value) {
+        event.preventDefault();
+        removeRow(input.closest(".row-slot"), true);
+      }
+    });
+    items.addEventListener("beforeinput", (event) => {
+      const input = event.target;
+      if (event.isComposing || !input.matches("input")) return;
+      const lineBreak = event.inputType === "insertLineBreak" || event.inputType === "insertParagraph";
+      const deletion = event.inputType === "deleteContentBackward" || event.inputType === "deleteContentForward";
+      if (lineBreak) {
+        event.preventDefault();
+        insertRows([""], input.closest(".row-slot"));
+      } else if (deletion && !input.value) {
+        event.preventDefault();
+        removeRow(input.closest(".row-slot"), true);
+      }
+    });
+
+    function removeRow(slot, fromKeyboard = false) {
+      if (slot.inert) return;
+      const rows = draftRows();
+      const index = rows.indexOf(slot);
+      const before = rows[index - 1];
+      const after = rows[index + 1];
+      const next = fromKeyboard ? before ?? after : after ?? before;
+      const moveFocus = slot.contains(document.activeElement);
+      const field = moveFocus && next?.querySelector("input");
+      if (field) {
+        field.focus({ preventScroll: true });
+        if (fromKeyboard) {
+          const caret = next === before ? field.value.length : 0;
+          field.setSelectionRange(caret, caret);
+        }
+      } else if (moveFocus) {
+        if (fromKeyboard) add.focus({ preventScroll: true });
+        else insertRows([""]);
+      }
+      slot.inert = true;
+      labelRows();
+      if (reducedMotion.matches) slot.remove();
+      else animateRow(slot, true);
+      if (field) followEditorField(field);
+    }
+
+    items.addEventListener("click", (event) => {
+      const remove = event.target.closest(".icon-button");
+      if (remove) removeRow(remove.closest(".row-slot"));
+    });
+
+    importToggle.addEventListener("click", () => {
+      const open = bulkPanel.inert;
+      const restoreFocus = document.activeElement === bulk;
+      if (open) {
+        setImportOpen(true);
+        bulk.focus({ preventScroll: true });
+        followEditorField(bulk);
+        return;
+      }
+      if (restoreFocus) {
+        const last = draftRows().at(-1);
+        if (!last) insertRows([""]);
+        else {
+          const field = last.querySelector("input");
+          field.focus({ preventScroll: true });
+          followEditorField(field);
+        }
+      }
+      setImportOpen(false);
+    });
     bulk.addEventListener("input", () => { importButton.disabled = !bulk.value.trim(); });
     importButton.addEventListener("click", () => {
-      draft = [...draft.filter((value) => value.trim()), ...bulk.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)];
+      const values = pastedOptions();
+      if (!values.length) return;
+
       bulk.value = "";
       importButton.disabled = true;
-      renderDraft();
-      items.lastElementChild?.querySelector("input").focus();
+      insertRows(values);
+      setImportOpen(false);
     });
 
-    byId("save").addEventListener("click", () => {
-      options = draft.map((value) => value.trim()).filter(Boolean);
+    if (!("closedBy" in dialog)) {
+      let startedOutside = false;
+      const outsideDialog = (event) => {
+        const { left, top, right, bottom } = dialog.getBoundingClientRect();
+        return event.target === dialog &&
+          (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
+      };
+      dialog.addEventListener("pointerdown", (event) => { startedOutside = outsideDialog(event); });
+      dialog.addEventListener("click", (event) => {
+        if (startedOutside && outsideDialog(event)) dialog.close();
+        startedOutside = false;
+      });
+    }
+
+    save.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      const values = draftRows().map((slot) => slot.querySelector("input").value.trim()).filter(Boolean);
+      values.push(...pastedOptions());
+      if (values.length === options.length && values.every((value, index) => value === options[index])) return;
+
+      options = values;
       store("pick-wheel.options", options);
       angle = 0;
       canvas.style.transform = "";
       paintWheel();
       showReady();
-      dialog.close();
     });
 
     showReady();
